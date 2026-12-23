@@ -1,0 +1,37 @@
+name: pulso-http
+x-python: &python
+  image: pulso-http:local
+  build: .
+  environment:
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Execute iniciar.ps1}
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pulso
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [dados:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "pulso"]
+      interval: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+  web:
+    <<: *python
+    command: sh -c "python -c 'import banco; banco.preparar()' && flask run --host=0.0.0.0"
+    ports: ["127.0.0.1:5090:5000"]
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD","python","-c","import requests; requests.get('http://localhost:5000/saude',timeout=2).raise_for_status()"]
+      interval: 4s
+      retries: 10
+  worker:
+    <<: *python
+    command: celery -A tarefas:fila worker -B --schedule=/tmp/agenda --concurrency=1 -l INFO
+    depends_on:
+      web: {condition: service_healthy}
+      redis: {condition: service_started}
+volumes:
+  dados:
