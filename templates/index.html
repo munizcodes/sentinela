@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sentinela · Monitor HTTP</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#142642;font:15px system-ui,sans-serif}
+main,nav{max-width:1080px;margin:auto;padding:0 5%}
+header{background:#10213c;color:white}
+nav,.row,summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{height:76px}nav strong{font-size:22px;letter-spacing:-.7px;display:flex;align-items:center;gap:10px}
+nav a{color:#9ef4e1}a{color:#185694;text-underline-offset:4px}
+main{padding-top:44px;padding-bottom:60px}
+h1{font-size:clamp(27px,4vw,38px);letter-spacing:-1.2px;margin:0 0 5px}
+p,small,time,footer{color:#546680}p{margin:5px 0 24px;line-height:1.6}
+article{background:white;padding:24px;border:1px solid #dce4ee;border-radius:16px;margin-bottom:18px;box-shadow:0 4px 10px #11284805}
+h2{margin:0;font-size:19px;letter-spacing:-.4px}
+.badge{border-radius:30px;padding:6px 12px;font-size:13px;font-weight:650;background:#eef1f6;color:#495c74}
+.ok{background:#dcf8ef;color:#00654d}
+.erro,.timeout,.conexao{background:#ffebe6;color:#a02b13}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+dt{color:#526581;font-size:13px}dd{margin:4px 0;font-size:clamp(17px,3vw,26px);font-weight:650;font-variant-numeric:tabular-nums}
+.bars{display:flex;gap:4px;margin-bottom:8px}
+i{flex:1;height:28px;border-radius:4px;background:#e8edf4}
+i.ok{background:#0c9986}i:not(.ok):not(.empty){background:repeating-linear-gradient(45deg,#ce4a2e 0 5px,#f88865 5px 8px)}
+summary{cursor:pointer;color:#185694;padding-top:15px;border-top:1px solid #e7edf5;margin-top:16px;font-weight:550}
+summary:after{content:'+'}details[open] summary:after{content:'−'}
+table{width:100%;text-align:left;font-size:13px;border-collapse:collapse;margin-top:12px}
+td,th{padding:9px 0;border-bottom:1px solid #edf1f6}
+aside{border-left:3px solid #406eaf;padding:0 16px;line-height:1.6;margin:26px 0}
+footer{font-size:13px}
+@media(max-width:520px){article{padding:15px}i{height:20px}.bars{gap:2px}nav{height:64px}dt{font-size:12px}main{padding-top:24px}}
+</style>
+<header><nav><strong><svg width="30" height="34" viewBox="0 0 30 34" fill="none" stroke="#62e4ce" stroke-width="2.4"><path d="M15 2 28 7V16Q28 25 15 32Q2 25 2 16V7Z"/><path d="M5 17H10L13 11 17 22 20 16H25"/></svg>Sentinela</strong><a href="/api/servicos">API JSON ↗</a></nav></header>
+<main>
+<h1>Monitor de serviços</h1>
+<p>Últimas 30 verificações por serviço · Coleta a cada 30 segundos</p>
+{% set labels = dict(ok='Disponível', erro='Falha HTTP', timeout='Tempo esgotado', conexao='Sem conexão', atrasado='Dados atrasados', aguardando='Aguardando coleta') %}
+{% for item in itens %}
+{% set dados = item.amostras %}
+<article>
+<div class="row"><h2>{{ item.nome }}</h2><span class="badge {{ item.estado }}">{{ labels[item.estado] }}</span></div>
+<dl>
+<div><dt>Último HTTP</dt><dd>{{ (dados[0].codigo or '—') if dados else '—' }}</dd></div>
+<div><dt>Sucesso</dt><dd>{{ ('%.1f'|format(item.sucesso)).replace('.', ',') ~ '%' if dados else '—' }}</dd></div>
+<div><dt>Mediana</dt><dd>{{ ('%.1f'|format(item.mediana)).replace('.', ',') ~ ' ms' if dados else '—' }}</dd></div>
+</dl>
+<div class="bars" aria-label="Histórico da medição mais antiga à mais recente">
+{% for x in range(30-dados|length) %}<i class="empty"></i>{% endfor %}
+{% for r in dados|reverse %}<i class="{{ r.estado }}" title="{{ r.instante.strftime('%H:%M:%S UTC') }} · {{ r.codigo or labels[r.estado] }} · {{ r.ms }} ms"></i>{% endfor %}
+</div>
+<div class="row"><small>{{ dados|length }} de 30 amostras</small><small>{{ dados[0].instante.strftime('Última coleta às %H:%M:%S UTC') if dados else 'Primeira coleta em até 30 s' }}</small></div>
+<details><summary>Ver medições</summary>
+<table><tr><th>Hora UTC</th><th>Resultado</th><th>Duração</th></tr>
+{% for r in dados %}<tr><td>{{ r.instante.strftime('%H:%M:%S') }}</td><td>{{ r.codigo or labels[r.estado] }}</td><td>{{ r.ms }} ms</td></tr>{% endfor %}
+</table><br><a href="/api/servicos/{{ item.id }}">Consultar JSON ↗</a></details>
+</article>
+{% endfor %}
+<aside><b>Como ler a demonstração</b><br>O catálogo simula uma falha 503 por 30 segundos a cada dois minutos. Verde indica HTTP 200–399, listras indicam falha e cinza indica ausência de amostra.</aside>
+<footer>Atualização automática a cada 15 segundos, pausada ao abrir as medições.</footer>
+</main>
+<script>
+setInterval(() => {
+  if (!document.hidden && !document.querySelector('details[open]')) location.reload();
+}, 15000);
+</script>
+</html>
