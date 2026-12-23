@@ -1,6 +1,6 @@
-name: pulso-http
+name: sentinela
 x-python: &python
-  image: pulso-http:local
+  image: sentinela:local
   build: .
   environment:
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Execute iniciar.ps1}
@@ -8,11 +8,11 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: pulso
+      POSTGRES_USER: sentinela
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
     volumes: [dados:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "pulso"]
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "sentinela"]
       interval: 3s
       retries: 20
   redis:

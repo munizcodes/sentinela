@@ -4,7 +4,7 @@ from banco import salvar
 from servicos import SERVICOS
 from sonda import medir
 
-fila = Celery("pulso", broker="redis://redis:6379/0")
+fila = Celery("sentinela", broker="redis://redis:6379/0")
 fila.conf.beat_schedule = {
     nome: {"task": "verificar", "schedule": 30, "args": [nome], "options": {"expires": 28}}
     for nome in SERVICOS

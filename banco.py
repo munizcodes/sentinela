@@ -6,7 +6,7 @@ from psycopg2.extras import RealDictCursor
 
 
 def conectar():
-    return psycopg2.connect(host="db", user="pulso", dbname="pulso",
+    return psycopg2.connect(host="db", user="sentinela", dbname="sentinela",
                             password=os.environ["POSTGRES_PASSWORD"], connect_timeout=3)
 
 
